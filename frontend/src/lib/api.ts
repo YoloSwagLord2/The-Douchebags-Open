@@ -251,6 +251,8 @@ export const api = {
     request<TournamentResponse>(`/admin/tournaments/${id}`, { method: "PATCH", body: JSON.stringify(payload) }, token),
   deleteTournament: (id: string, token: string, force = false) =>
     request<{ status: string }>(`/admin/tournaments/${id}${force ? "?force=true" : ""}`, { method: "DELETE" }, token),
+  closeTournament: (id: string, token: string, force = false) =>
+    request<{ locked_rounds: number }>(`/admin/tournaments/${id}/close${force ? "?force=true" : ""}`, { method: "POST" }, token),
   updateRoster: (id: string, player_ids: string[], token: string) =>
     request<{ status: string }>(`/admin/tournaments/${id}/players`, { method: "PUT", body: JSON.stringify({ player_ids }) }, token),
   adminRounds: (token: string) => request<RoundResponse[]>("/admin/rounds", {}, token),

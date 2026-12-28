@@ -3,6 +3,7 @@ import { useOutletContext, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { t } from "../lib/i18n";
+import { isClosed, winnersOf } from "../lib/winners";
 import { LEADERBOARD_REFRESH_MS, usePolling } from "../lib/usePolling";
 import type {
   LeaderboardEntry,
@@ -24,7 +25,7 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function FeaturedLeader({ entry, onPlayerClick }: { entry?: LeaderboardEntry; onPlayerClick: (id: string) => void }) {
+function FeaturedLeader({ entry, winners = [], onPlayerClick }: { entry?: LeaderboardEntry; winners?: LeaderboardEntry[]; onPlayerClick: (id: string) => void }) {
   if (!entry) return null;
   return (
     <section className="featured-leader">
@@ -36,8 +37,8 @@ function FeaturedLeader({ entry, onPlayerClick }: { entry?: LeaderboardEntry; on
         )}
       </div>
       <div className="featured-leader__copy">
-        <p className="eyebrow">{t('leaderboard.currentNumber1')}</p>
-        <h2>{entry.player_name}</h2>
+        <p className="eyebrow">{winners.length > 1 ? t('leaderboard.sharedWinners') : winners.length === 1 ? t('leaderboard.winner') : t('leaderboard.currentNumber1')}</p>
+        <h2>{winners.length > 1 ? winners.map((item) => item.player_name).join(" & ") : entry.player_name}</h2>
         <div className="featured-leader__stats">
           <div className="featured-leader__stat"><span className="featured-leader__stat-label">{t('leaderboard.gross')}</span><span className="featured-leader__stat-value">{entry.gross_strokes}</span></div>
           <div className="featured-leader__stat"><span className="featured-leader__stat-label">{t('leaderboard.net')}</span><span className="featured-leader__stat-value">{entry.net_strokes}</span></div>
@@ -168,6 +169,8 @@ export function LeaderboardPage({ scope }: { scope: "round" | "tournament" }) {
 
   const entries = mode === "official" ? data?.official_entries ?? [] : data?.bonus_entries ?? [];
   const leader = useMemo(() => entries[0], [entries]);
+  // Once every round is locked the leader is the winner.
+  const winners = overview && isClosed(overview.rounds) ? winnersOf(entries, mode) : [];
 
   // Use nav data immediately so the title never shows "Loading…" when nav is already available
   const navTournament = outlet.navigation.find(
@@ -255,7 +258,7 @@ export function LeaderboardPage({ scope }: { scope: "round" | "tournament" }) {
           )}
           {entries.length > 0 && (
             <>
-              <FeaturedLeader entry={leader} onPlayerClick={setActivePlayerId} />
+              <FeaturedLeader entry={leader} winners={winners} onPlayerClick={setActivePlayerId} />
               <LeaderboardTable entries={entries} mode={mode} onPlayerClick={setActivePlayerId} />
             </>
           )}

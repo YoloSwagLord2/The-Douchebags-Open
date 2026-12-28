@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, APIError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import type { CourseResponse, PlayerResponse, RoundResponse, TournamentResponse } from "../lib/types";
+import type { CourseResponse, LeaderboardResponse, PlayerResponse, RoundResponse, TournamentResponse } from "../lib/types";
 import { t } from "../lib/i18n";
+import { isClosed, winnersOf } from "../lib/winners";
 
 type RoundDraft = {
   name: string;
@@ -35,6 +36,11 @@ export function AdminTournamentsPage() {
 
   const [selectedTournamentId, setSelectedTournamentId] = useState<string>("");
 
+  // Closing
+  const [closing, setClosing] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const [finalStandings, setFinalStandings] = useState<LeaderboardResponse | null>(null);
+
   // Create tournament form
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
@@ -62,7 +68,9 @@ export function AdminTournamentsPage() {
       api.adminRounds(token),
     ]);
     setTournaments(nextTournaments);
-    setPlayers(nextPlayers.filter((p) => p.role === "player"));
+    // Admins can play too. Leave out deactivated accounts, unless they are already on a roster.
+    const rosteredIds = new Set(nextTournaments.flatMap((item) => item.player_ids));
+    setPlayers(nextPlayers.filter((p) => p.is_active || rosteredIds.has(p.id)));
     setCourses(nextCourses);
     setRounds(nextRounds);
     return nextTournaments;
@@ -76,6 +84,7 @@ export function AdminTournamentsPage() {
     setSelectedPlayers(savedTournamentPlayerIds);
     setRosterSuccess(false);
     setRosterError(null);
+    setCloseError(null);
     setRoundError(null);
     setRoundSuccess(null);
     setRoundForm({ name: "", course_id: "", date: "", player_ids: savedTournamentPlayerIds });
@@ -130,6 +139,28 @@ export function AdminTournamentsPage() {
       setRosterSuccess(true);
     } catch (err) {
       setRosterError(err instanceof Error ? err.message : "Failed to save roster");
+    }
+  };
+
+  const closeTournament = async () => {
+    if (!token || !selectedTournament || closing) return;
+    if (!window.confirm(t('tournaments.closeConfirm').replace("{name}", selectedTournament.name))) return;
+    setClosing(true);
+    setCloseError(null);
+    try {
+      try {
+        await api.closeTournament(selectedTournament.id, token);
+      } catch (err) {
+        // 409: some players miss scores. Closing anyway needs a second, explicit yes.
+        if (!(err instanceof APIError) || err.status !== 409) throw err;
+        if (!window.confirm(t('tournaments.closeMissing').replace("{missing}", err.message))) return;
+        await api.closeTournament(selectedTournament.id, token, true);
+      }
+      await load();
+    } catch (err) {
+      setCloseError(err instanceof Error ? err.message : "Failed to close tournament");
+    } finally {
+      setClosing(false);
     }
   };
 
@@ -248,6 +279,26 @@ export function AdminTournamentsPage() {
   const tournamentRounds = rounds
     .filter((r) => r.tournament_id === selectedTournamentId)
     .sort((a, b) => a.round_number - b.round_number);
+  const tournamentClosed = isClosed(tournamentRounds);
+  useEffect(() => {
+    setFinalStandings(null);
+    if (!token || !selectedTournamentId || !tournamentClosed) return;
+    let cancelled = false;
+    api.tournamentLeaderboard(selectedTournamentId, token)
+      .then((next) => !cancelled && setFinalStandings(next))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTournamentId, token, tournamentClosed]);
+  const winnerLine = (mode: "official" | "bonus") => {
+    const winners = finalStandings
+      ? winnersOf(mode === "official" ? finalStandings.official_entries : finalStandings.bonus_entries, mode)
+      : [];
+    if (winners.length === 0) return "—";
+    const points = mode === "official" ? winners[0].official_stableford : winners[0].bonus_adjusted_stableford;
+    return `${winners.map((item) => item.player_name).join(" & ")} (${points})`;
+  };
   const rosterPlayers = players.filter((player) => savedTournamentPlayerIds.includes(player.id));
   const hasUnsavedRosterChanges = selectedTournament
     ? selectedPlayers.length !== savedTournamentPlayerIds.length
@@ -269,10 +320,30 @@ export function AdminTournamentsPage() {
             ))}
           </select>
         </label>
+        {selectedTournament && tournamentClosed ? (
+          <div className="tournament-closed" role="status">
+            <p className="eyebrow">{t('tournaments.closed')}</p>
+            {finalStandings ? (
+              <>
+                <p>🏆 {t('tournaments.winnerStableford')}: <strong>{winnerLine("official")}</strong></p>
+                <p>{t('tournaments.winnerBonus')}: <strong>{winnerLine("bonus")}</strong></p>
+              </>
+            ) : null}
+            <p className="muted-copy">{t('tournaments.reopenHint')}</p>
+          </div>
+        ) : null}
+        {closeError && <p className="form-error" role="alert">{closeError}</p>}
         {selectedTournament ? (
-          <button className="button-ghost" onClick={deleteTournament} type="button">
-            Delete event
-          </button>
+          <div className="form-actions">
+            {!tournamentClosed && tournamentRounds.length > 0 ? (
+              <button className="button-primary" disabled={closing} onClick={closeTournament} type="button">
+                {closing ? t('tournaments.closing') : t('tournaments.close')}
+              </button>
+            ) : null}
+            <button className="button-ghost" onClick={deleteTournament} type="button">
+              Delete event
+            </button>
+          </div>
         ) : null}
       </section>
 

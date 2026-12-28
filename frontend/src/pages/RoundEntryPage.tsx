@@ -5,6 +5,7 @@ import { GalleryUploadModal } from "../components/GalleryUploadModal";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { flushPendingScores, pendingScoresFor, queueScore, type PendingScore } from "../lib/pendingScores";
+import { playedTournaments } from "../lib/navigation";
 import { usePopups } from "../lib/popups";
 import { usePolling } from "../lib/usePolling";
 import type { HoleScorecardResponse, LeaderboardEntry, NavigationTournament, ScorecardResponse } from "../lib/types";
@@ -76,7 +77,7 @@ export function RoundEntryPage() {
   const { roundId } = useParams();
   const navigate = useNavigate();
   const { navigation } = useOutletContext<{ navigation: NavigationTournament[] }>();
-  const allRounds = navigation.flatMap((tn) => tn.rounds.map((r) => ({ ...r, tournamentName: tn.name })));
+  const allRounds = playedTournaments(navigation).flatMap((tn) => tn.rounds.map((r) => ({ ...r, tournamentName: tn.name })));
   const [serverScorecard, setScorecard] = useState<ScorecardResponse | null>(null);
   const [pendingScores, setPendingScores] = useState<PendingScore[]>([]);
   // Queued scores are shown as if saved; their points follow once the server answers.

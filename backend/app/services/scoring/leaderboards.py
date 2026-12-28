@@ -233,7 +233,7 @@ def build_tournament_overview(db: Session, tournament_id: uuid.UUID) -> Tourname
     ).unique().all()
 
     round_summaries = [
-        RoundSummaryItem(id=r.id, round_number=r.round_number, name=r.name, date=r.date, course_name=r.course.name)
+        RoundSummaryItem(id=r.id, round_number=r.round_number, name=r.name, date=r.date, course_name=r.course.name, status=r.status)
         for r in rounds
     ]
 

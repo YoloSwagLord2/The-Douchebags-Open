@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.models.entities import (
     User,
 )
+from app.models.enums import UserRole
 from app.schemas.api import (
     PlayerCreate,
     PlayerResponse,
@@ -19,6 +20,26 @@ from app.services.media import store_player_photo
 from app.utils.serializers import player_response
 
 router = APIRouter()
+
+
+def ensure_admin_remains(db: Session, user: User, *, role: UserRole, is_active: bool) -> None:
+    """Refuse a change that would leave nobody able to open the admin pages."""
+    if user.role != UserRole.ADMIN or not user.is_active:
+        return
+    if role == UserRole.ADMIN and is_active:
+        return
+    # Lock the admin rows, so two admins cannot remove each other at the same time.
+    active_admin_ids = db.scalars(
+        select(User.id)
+        .where(User.role == UserRole.ADMIN, User.is_active.is_(True))
+        .order_by(User.id)
+        .with_for_update()
+    ).all()
+    if not any(admin_id != user.id for admin_id in active_admin_ids):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This is the last active admin. Make someone else admin first.",
+        )
 
 
 @router.get("/players", response_model=list[PlayerResponse])
@@ -60,7 +81,14 @@ def update_player(
     user = db.scalar(select(User).where(User.id == player_id))
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
-    for field, value in payload.model_dump(exclude_none=True).items():
+    changes = payload.model_dump(exclude_none=True)
+    ensure_admin_remains(
+        db,
+        user,
+        role=changes.get("role", user.role),
+        is_active=changes.get("is_active", user.is_active),
+    )
+    for field, value in changes.items():
         if field == "email":
             setattr(user, field, value.lower())
         elif field == "password":

@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, select
@@ -33,13 +32,13 @@ from app.schemas.api import (
     ScorecardResponse,
     ScorecardUpdateRequest,
 )
+from app.services.round_closing import close_round
 from app.services.score_writes import (
     apply_score_updates,
     ensure_round_open,
     lock_round_scope,
 )
 from app.services.scoring import (
-    award_round_close_bonus_rules,
     build_round_meta,
     compute_round_totals,
     ensure_player_can_score,
@@ -133,10 +132,7 @@ def lock_round(round_id: uuid.UUID, _: User = Depends(require_admin), db: Sessio
     round_obj = db.scalar(select(Round).where(Round.id == round_id))
     if not round_obj:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Round not found")
-    round_obj.status = RoundStatus.LOCKED
-    round_obj.locked_at = datetime.now(timezone.utc)
-    db.flush()
-    award_round_close_bonus_rules(db, round_obj)
+    close_round(db, round_obj)
     db.commit()
     db.refresh(round_obj)
     return round_obj

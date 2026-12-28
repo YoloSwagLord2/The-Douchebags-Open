@@ -32,6 +32,7 @@ const translations = {
     'nav.achievements': 'Achievements',
     'nav.notifications': 'Notifications',
     'nav.appearance': 'Theme',
+    'nav.admin': 'Admin',
 
     // Player Management
     'players.eyebrow': 'Player setup',
@@ -47,7 +48,7 @@ const translations = {
     'players.photoUpload': 'Upload photo for selected player',
     'players.active': 'Active',
     'players.player': 'Player',
-    'players.admin': 'Admin',
+    'players.admin': 'Player + admin',
     'players.newPassword': 'New password (leave blank to keep current)',
 
     // Courses
@@ -92,6 +93,16 @@ const translations = {
     'tournaments.rosterTitle': 'Assign players',
     'tournaments.saveRoster': 'Save roster',
     'tournaments.rosterSaved': 'Roster saved',
+    'tournaments.close': 'Close tournament',
+    'tournaments.closing': 'Closing…',
+    'tournaments.closed': 'Tournament closed',
+    'tournaments.closeConfirm': 'Close "{name}"? All rounds will be locked and nobody can change scores.',
+    'tournaments.closeMissing': 'Not every score is in: {missing}. Close anyway?',
+    'tournaments.winnerStableford': 'Winner Stableford',
+    'tournaments.winnerBonus': 'Winner including bonus',
+    'tournaments.reopenHint': 'Need a correction? Unlock the round on the Rounds page.',
+    'leaderboard.winner': 'Winner',
+    'leaderboard.sharedWinners': 'Shared winners',
 
     // Rounds
     'rounds.eyebrow': 'Round factory',
@@ -290,6 +301,7 @@ const translations = {
     'nav.achievements': 'Prestaties',
     'nav.notifications': 'Meldingen',
     'nav.appearance': 'Thema',
+    'nav.admin': 'Beheer',
 
     // Player Management
     'players.eyebrow': 'Speler beheer',
@@ -305,7 +317,7 @@ const translations = {
     'players.photoUpload': 'Foto uploaden voor geselecteerde speler',
     'players.active': 'Actief',
     'players.player': 'Speler',
-    'players.admin': 'Beheerder',
+    'players.admin': 'Speler + beheerder',
     'players.newPassword': 'Nieuw wachtwoord (leeg laten om huidige te behouden)',
 
     // Courses
@@ -350,6 +362,16 @@ const translations = {
     'tournaments.rosterTitle': 'Spelers toewijzen',
     'tournaments.saveRoster': 'Speellijst opslaan',
     'tournaments.rosterSaved': 'Speellijst opgeslagen',
+    'tournaments.close': 'Toernooi afsluiten',
+    'tournaments.closing': 'Afsluiten…',
+    'tournaments.closed': 'Toernooi afgesloten',
+    'tournaments.closeConfirm': '"{name}" afsluiten? Alle rondes worden vergrendeld en niemand kan nog scores wijzigen.',
+    'tournaments.closeMissing': 'Nog niet alle scores zijn ingevuld: {missing}. Toch afsluiten?',
+    'tournaments.winnerStableford': 'Winnaar Stableford',
+    'tournaments.winnerBonus': 'Winnaar inclusief bonus',
+    'tournaments.reopenHint': 'Toch iets corrigeren? Ontgrendel de ronde via Rondes.',
+    'leaderboard.winner': 'Winnaar',
+    'leaderboard.sharedWinners': 'Gedeelde winnaars',
 
     // Rounds
     'rounds.eyebrow': 'Ronde beheer',

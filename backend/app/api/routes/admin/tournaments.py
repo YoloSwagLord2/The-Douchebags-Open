@@ -14,12 +14,15 @@ from app.models.entities import (
     TournamentPlayer,
     User,
 )
+from app.models.enums import RoundStatus
 from app.schemas.api import (
+    TournamentCloseResponse,
     TournamentCreate,
     TournamentResponse,
     TournamentRosterUpdate,
     TournamentUpdate,
 )
+from app.services.round_closing import close_round, missing_scores
 
 router = APIRouter()
 
@@ -76,6 +79,35 @@ def delete_tournament(
     db.delete(tournament)
     db.commit()
     return {"status": "ok"}
+
+
+@router.post("/tournaments/{tournament_id}/close", response_model=TournamentCloseResponse)
+def close_tournament(
+    tournament_id: uuid.UUID,
+    force: bool = False,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> TournamentCloseResponse:
+    """Lock every open round. A tournament is closed when all its rounds are locked."""
+    # The same row lock as score saves use, so no score can slip in halfway.
+    tournament = db.scalar(select(Tournament).where(Tournament.id == tournament_id).with_for_update())
+    if not tournament:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tournament not found")
+    rounds = db.scalars(
+        select(Round).where(Round.tournament_id == tournament_id).order_by(Round.round_number.asc())
+    ).all()
+    if not rounds:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Tournament has no rounds to close")
+    open_rounds = [round_obj for round_obj in rounds if round_obj.status != RoundStatus.LOCKED]
+    if not force:
+        missing = [item for round_obj in open_rounds for item in missing_scores(db, round_obj)]
+        if missing:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=", ".join(missing))
+    # In round order: a later round's bonus can depend on an earlier round.
+    for round_obj in open_rounds:
+        close_round(db, round_obj)
+    db.commit()
+    return TournamentCloseResponse(locked_rounds=len(open_rounds))
 
 
 @router.put("/tournaments/{tournament_id}/players")

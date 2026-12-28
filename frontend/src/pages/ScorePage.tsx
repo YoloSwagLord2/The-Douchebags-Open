@@ -1,12 +1,13 @@
 import { Navigate, useOutletContext } from "react-router-dom";
 import type { NavigationTournament } from "../lib/types";
 import { t } from "../lib/i18n";
+import { playedTournaments } from "../lib/navigation";
 
 export function ScorePage() {
   const { navigation } = useOutletContext<{ navigation: NavigationTournament[] }>();
 
   const today = new Date().toISOString().slice(0, 10);
-  const allRounds = navigation.flatMap((tn) => tn.rounds.map((r) => ({ ...r, tournamentId: tn.id })));
+  const allRounds = playedTournaments(navigation).flatMap((tn) => tn.rounds.map((r) => ({ ...r, tournamentId: tn.id })));
   const lockedRank = (status: string) => (status === "locked" ? 1 : 0);
   const todayOrFuture = allRounds
     .filter((r) => r.date >= today)

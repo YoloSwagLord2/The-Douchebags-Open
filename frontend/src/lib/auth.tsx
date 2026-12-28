@@ -60,6 +60,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
+  // The stored user can be outdated (made admin since the last login): fetch it
+  // again whenever the app starts with a token.
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    api.me(token).then((me) => {
+      if (cancelled) return;
+      setUser(me);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, user: me }));
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
   // Keep tabs in step: logging in or out in one tab applies to the others.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {

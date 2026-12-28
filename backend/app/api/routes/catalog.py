@@ -34,14 +34,18 @@ def navigation(current_user: User = Depends(get_current_user), db: Session = Dep
             .order_by(Tournament.date.desc())
         ).unique().all()
 
+    own_tournament_ids = set(
+        db.scalars(select(TournamentPlayer.tournament_id).where(TournamentPlayer.player_id == current_user.id)).all()
+    )
     result: list[NavigationTournament] = []
     for tournament in tournaments:
         visible_rounds = sorted(tournament.rounds, key=lambda item: item.round_number)
+        participant_round_ids = {
+            round_obj.id for round_obj in visible_rounds
+            if tournament.id in own_tournament_ids and _plays_in_round(db, round_obj, current_user.id)
+        }
         if current_user.role != UserRole.ADMIN:
-            visible_rounds = [
-                round_obj for round_obj in visible_rounds
-                if _can_user_see_round(db, round_obj, current_user.id)
-            ]
+            visible_rounds = [round_obj for round_obj in visible_rounds if round_obj.id in participant_round_ids]
         result.append(
             NavigationTournament(
                 id=tournament.id,
@@ -55,6 +59,7 @@ def navigation(current_user: User = Depends(get_current_user), db: Session = Dep
                         date=round_obj.date,
                         status=round_obj.status,
                         course_name=round_obj.course.name,
+                        is_participant=round_obj.id in participant_round_ids,
                     )
                     for round_obj in visible_rounds
                 ],
@@ -63,6 +68,6 @@ def navigation(current_user: User = Depends(get_current_user), db: Session = Dep
     return result
 
 
-def _can_user_see_round(db: Session, round_obj: Round, user_id) -> bool:
+def _plays_in_round(db: Session, round_obj: Round, user_id) -> bool:
     round_player_ids = db.scalars(select(RoundPlayer.player_id).where(RoundPlayer.round_id == round_obj.id)).all()
     return not round_player_ids or user_id in round_player_ids

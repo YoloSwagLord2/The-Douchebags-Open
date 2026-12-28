@@ -162,6 +162,10 @@ class TournamentResponse(APIModel):
     player_ids: list[uuid.UUID] = []
 
 
+class TournamentCloseResponse(BaseModel):
+    locked_rounds: int
+
+
 class RoundCreate(BaseModel):
     tournament_id: uuid.UUID
     course_id: uuid.UUID
@@ -199,6 +203,8 @@ class NavigationRound(APIModel):
     date: dt.date
     status: RoundStatus
     course_name: str
+    # Admins see every round; this tells which ones they play in themselves.
+    is_participant: bool = True
 
 
 class NavigationTournament(APIModel):
@@ -218,6 +224,7 @@ class RoundSummaryItem(APIModel):
     name: str | None = None
     date: dt.date
     course_name: str
+    status: RoundStatus
 
 
 class PlayerRoundResult(APIModel):

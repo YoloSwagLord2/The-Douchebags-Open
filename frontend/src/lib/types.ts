@@ -38,6 +38,8 @@ export interface NavigationRound {
   date: string;
   status: RoundStatus;
   course_name: string;
+  /** False for rounds an admin can see but does not play in. */
+  is_participant: boolean;
 }
 
 export interface NavigationTournament {
@@ -341,6 +343,7 @@ export interface RoundSummaryItem {
   name?: string | null;
   date: string;
   course_name: string;
+  status: RoundStatus;
 }
 
 export interface PlayerRoundResult {

@@ -154,3 +154,17 @@
   padding-left: 0.7rem;
   border-left: 1px solid rgba(255, 107, 157, 0.18);
 }
+
+.tournament-closed {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.9rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+}
+
+.tournament-closed p {
+  margin: 0;
+}
