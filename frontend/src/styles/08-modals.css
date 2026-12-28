@@ -1,0 +1,154 @@
+/* Modal dialog, celebration presets, achievement icons and loading state. */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 6, 9, 0.68);
+  backdrop-filter: blur(18px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 500;
+}
+
+.modal-backdrop--celebration {
+  place-items: stretch;
+  padding: 0;
+}
+
+/* Dialog containers take focus from script so the keyboard stays inside them. */
+.modal-card:focus,
+.player-card:focus {
+  outline: none;
+}
+
+.modal-card {
+  width: min(100%, 32rem);
+  max-height: calc(100svh - 2rem - env(safe-area-inset-bottom, 0px));
+  padding: 1.25rem;
+  border-radius: 1.4rem;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--panel-bg-strong), var(--panel-bg));
+  position: relative;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.1rem;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+  flex: 0 0 auto;
+}
+
+.modal-card--celebration {
+  width: 100%;
+  max-height: none;
+  min-height: 100svh;
+  padding: max(1.5rem, env(safe-area-inset-top, 0px)) 1.25rem max(1.5rem, env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle at 50% 28%, rgba(255, 255, 255, 0.18), transparent 32%),
+    linear-gradient(180deg, var(--panel-bg-strong), var(--panel-bg));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+
+.modal-card--celebration .modal-title {
+  align-self: end;
+  max-width: 48rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.modal-card--celebration > .modal-close {
+  display: none;
+}
+
+.modal-card--celebration .modal-body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+}
+
+.modal-card--celebration .modal-footer {
+  justify-content: center;
+  margin: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+}
+
+.preset-animation {
+  width: 100%;
+  min-height: 16rem;
+}
+
+.preset-animation {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.2), transparent 24%),
+    radial-gradient(circle at 50% 60%, rgba(255, 107, 157, 0.2), transparent 35%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.preset-animation__ring,
+.preset-animation__spark {
+  position: absolute;
+  inset: 20% 25%;
+  border: 2px solid rgba(255, 107, 157, 0.42);
+  border-radius: 999px;
+  animation: pulse 2.4s ease-out infinite;
+}
+
+.preset-animation__ring--alt {
+  inset: 28% 32%;
+  animation-delay: 0.5s;
+}
+
+.preset-animation__spark {
+  inset: auto;
+  width: 1rem;
+  height: 1rem;
+  background: var(--gold);
+  top: 48%;
+  left: calc(50% - 0.5rem);
+  border: none;
+}
+
+.achievement-icon {
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 999px;
+  background: rgba(255, 107, 157, 0.16);
+}
+
+.loading-state {
+  padding: 2rem 1rem;
+  color: var(--muted);
+}

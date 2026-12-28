@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useDialog } from "../lib/useDialog";
 import type { PlayerDetail } from "../lib/types";
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
 
 export function PlayerCardModal({ playerId, onClose }: Props) {
   const { token } = useAuth();
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialog(Boolean(playerId), onClose, cardRef);
   const [player, setPlayer] = useState<PlayerDetail | null>(null);
 
   useEffect(() => {
@@ -20,8 +23,15 @@ export function PlayerCardModal({ playerId, onClose }: Props) {
   if (!playerId) return null;
 
   return (
-    <div className="player-card-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="player-card" onClick={(e) => e.stopPropagation()}>
+    <div className="player-card-overlay" onClick={onClose}>
+      <div
+        ref={cardRef}
+        className="player-card"
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="player-card__close" type="button" onClick={onClose} aria-label="Close">×</button>
 
         <div className="player-card__photo-wrap">

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
+import { usePolling } from "./usePolling";
 import type {
   AchievementPopupResponse,
   BonusUnlockResponse,
@@ -84,11 +85,9 @@ export function PopupProvider({ children }: PropsWithChildren) {
       return;
     }
     refreshNotifications().catch(() => undefined);
-    const handle = window.setInterval(() => {
-      refreshNotifications().catch(() => undefined);
-    }, intervalMs);
-    return () => window.clearInterval(handle);
-  }, [token, intervalMs]);
+  }, [token]);
+
+  usePolling(() => refreshNotifications().catch(() => undefined), intervalMs, Boolean(token));
 
   const dismiss = () => setQueue((current) => current.slice(1));
 

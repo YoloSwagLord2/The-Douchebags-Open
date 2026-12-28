@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     postgres_password: str = "postgres"
     jwt_secret: str = "change-me"
     jwt_expires_minutes: int = 720
+    # Comma-separated origins that may call the API from another host. The
+    # built frontend is served by this app (same origin) and needs none.
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    login_max_failures: int = 10
+    login_failure_window_seconds: int = 300
     seed_admin_name: str = "Commissioner"
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: str = "change-me-now"
@@ -42,6 +47,11 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{user}:{password}@{self.postgres_host}:{self.postgres_port}/{database}",
         )
         return self
+
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip().rstrip("/") for origin in self.cors_origins.split(",") if origin.strip()]
 
 
 @lru_cache

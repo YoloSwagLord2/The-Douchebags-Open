@@ -275,12 +275,16 @@ async def store_gallery_video(media_id, upload: UploadFile) -> StoredGalleryMedi
         )
         if transcode.returncode != 0:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Video transcoding failed")
+        # Take the poster one second in, where a clip has usually settled. A clip
+        # that is not longer than that has no frame there: ffmpeg then exits 0
+        # without writing a file, so use the first frame and check the result.
+        poster_offset = "00:00:01" if duration > 1.5 else "00:00:00"
         poster = subprocess.run(
             [
                 ffmpeg,
                 "-y",
                 "-ss",
-                "00:00:01",
+                poster_offset,
                 "-i",
                 str(display_path),
                 "-frames:v",
@@ -293,7 +297,7 @@ async def store_gallery_video(media_id, upload: UploadFile) -> StoredGalleryMedi
             capture_output=True,
             text=True,
         )
-        if poster.returncode != 0:
+        if poster.returncode != 0 or not thumbnail_path.is_file():
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Video poster generation failed")
 
     return StoredGalleryMedia(

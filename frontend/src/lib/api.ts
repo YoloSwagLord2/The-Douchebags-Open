@@ -53,6 +53,19 @@ function formatApiDetail(detail: unknown, fallback: string): string {
   return fallback;
 }
 
+type UnauthorizedHandler = (token: string) => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/** Registers what happens when the server rejects a token (expired or revoked login). */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
+}
+
+function notifyUnauthorized(status: number, token?: string) {
+  if (status === 401 && token) unauthorizedHandler?.(token);
+}
+
 async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
   const headers = new Headers(options.headers ?? {});
   if (!headers.has("Content-Type")) {
@@ -64,6 +77,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!response.ok) {
+    notifyUnauthorized(response.status, token);
     let message = response.statusText;
     try {
       const data = await response.json();
@@ -98,6 +112,7 @@ export const api = {
       body: formData,
     });
     if (!response.ok) {
+      notifyUnauthorized(response.status, token);
       throw new APIError(response.status, "Background upload failed");
     }
     return (await response.json()) as AppearanceResponse;
@@ -142,6 +157,7 @@ export const api = {
       body: formData,
     });
     if (!response.ok) {
+      notifyUnauthorized(response.status, token);
       let message = "Media upload failed";
       try {
         const data = await response.json();
@@ -190,6 +206,7 @@ export const api = {
       body: formData,
     });
     if (!response.ok) {
+      notifyUnauthorized(response.status, token);
       throw new APIError(response.status, "Photo upload failed");
     }
     return (await response.json()) as PlayerResponse;
@@ -212,6 +229,7 @@ export const api = {
       body: formData,
     });
     if (!response.ok) {
+      notifyUnauthorized(response.status, token);
       throw new APIError(response.status, "Hole image upload failed");
     }
     return (await response.json()) as CourseResponse;
@@ -231,8 +249,8 @@ export const api = {
     request<TournamentResponse>("/admin/tournaments", { method: "POST", body: JSON.stringify(payload) }, token),
   updateTournament: (id: string, payload: Record<string, unknown>, token: string) =>
     request<TournamentResponse>(`/admin/tournaments/${id}`, { method: "PATCH", body: JSON.stringify(payload) }, token),
-  deleteTournament: (id: string, token: string) =>
-    request<{ status: string }>(`/admin/tournaments/${id}`, { method: "DELETE" }, token),
+  deleteTournament: (id: string, token: string, force = false) =>
+    request<{ status: string }>(`/admin/tournaments/${id}${force ? "?force=true" : ""}`, { method: "DELETE" }, token),
   updateRoster: (id: string, player_ids: string[], token: string) =>
     request<{ status: string }>(`/admin/tournaments/${id}/players`, { method: "PUT", body: JSON.stringify({ player_ids }) }, token),
   adminRounds: (token: string) => request<RoundResponse[]>("/admin/rounds", {}, token),

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { useDialog } from "../lib/useDialog";
 import { t } from "../lib/i18n";
 import type { ScorecardResponse } from "../lib/types";
 
@@ -16,6 +17,8 @@ function displayRoundName(round: { round_number: number; name?: string | null })
 
 export function ScorecardModal({ roundId, playerId, onClose }: Props) {
   const { token } = useAuth();
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialog(Boolean(roundId && playerId), onClose, cardRef);
   const [scorecard, setScorecard] = useState<ScorecardResponse | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -35,8 +38,15 @@ export function ScorecardModal({ roundId, playerId, onClose }: Props) {
   const totals = scorecard?.totals;
 
   return (
-    <div className="player-card-overlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="player-card scorecard-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="player-card-overlay" onClick={onClose}>
+      <div
+        ref={cardRef}
+        className="player-card scorecard-modal"
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <button className="player-card__close" type="button" onClick={onClose} aria-label="Close">×</button>
 
         {loading ? (

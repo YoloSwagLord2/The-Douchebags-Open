@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { t } from "../lib/i18n";
+import { LEADERBOARD_REFRESH_MS, usePolling } from "../lib/usePolling";
 import type {
   LeaderboardEntry,
   LeaderboardResponse,
@@ -152,19 +153,33 @@ export function LeaderboardIndexPage() {
     }
   }, [navigation, selectedId]);
 
-  useEffect(() => {
+  // Each load gets a number; an answer is used only if no newer load started
+  // since, so a slow response for a previous tournament cannot overwrite this one.
+  const loadIdRef = useRef(0);
+  const load = useCallback((reset: boolean) => {
     if (!token || !selectedId) return;
-    setOverview(null);
-    setData(null);
-    setOverviewLoading(true);
+    const loadId = ++loadIdRef.current;
+    const isCurrent = () => loadIdRef.current === loadId;
+    if (reset) {
+      setOverview(null);
+      setData(null);
+      setOverviewLoading(true);
+    }
     api.tournamentOverview(selectedId, token)
-      .then(setOverview)
+      .then((next) => isCurrent() && setOverview(next))
       .catch(() => undefined)
-      .finally(() => setOverviewLoading(false));
+      .finally(() => isCurrent() && setOverviewLoading(false));
     api.tournamentLeaderboard(selectedId, token)
-      .then(setData)
+      .then((next) => isCurrent() && setData(next))
       .catch(() => undefined);
   }, [selectedId, token]);
+
+  useEffect(() => {
+    load(true);
+  }, [load]);
+
+  // Keep standings live for spectators without a manual reload.
+  usePolling(() => load(false), LEADERBOARD_REFRESH_MS, Boolean(token && selectedId));
 
   const entries = mode === "official" ? data?.official_entries ?? [] : data?.bonus_entries ?? [];
   const leader = useMemo(() => entries[0], [entries]);

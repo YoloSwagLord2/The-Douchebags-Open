@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { t } from "../lib/i18n";
+import { LEADERBOARD_REFRESH_MS, usePolling } from "../lib/usePolling";
 import type {
   LeaderboardEntry,
   LeaderboardResponse,
@@ -139,17 +140,31 @@ export function LeaderboardPage({ scope }: { scope: "round" | "tournament" }) {
     ? (params.id ?? params.roundId)
     : (params.id ?? params.tournamentId);
 
-  useEffect(() => {
+  // Each load gets a number; an answer is used only if no newer load started
+  // since, so a slow response for a previous round cannot overwrite this one.
+  const loadIdRef = useRef(0);
+  const load = useCallback((reset: boolean) => {
     if (!token || !currentId) return;
-    setData(null);
-    if (scope === "round") {
-      api.roundLeaderboard(currentId, token).then(setData).catch(() => undefined);
-    } else {
+    const loadId = ++loadIdRef.current;
+    const isCurrent = () => loadIdRef.current === loadId;
+    if (reset) {
+      setData(null);
       setOverview(null);
-      api.tournamentLeaderboard(currentId, token).then(setData).catch(() => undefined);
-      api.tournamentOverview(currentId, token).then(setOverview).catch(() => undefined);
+    }
+    if (scope === "round") {
+      api.roundLeaderboard(currentId, token).then((next) => isCurrent() && setData(next)).catch(() => undefined);
+    } else {
+      api.tournamentLeaderboard(currentId, token).then((next) => isCurrent() && setData(next)).catch(() => undefined);
+      api.tournamentOverview(currentId, token).then((next) => isCurrent() && setOverview(next)).catch(() => undefined);
     }
   }, [currentId, scope, token]);
+
+  useEffect(() => {
+    load(true);
+  }, [load]);
+
+  // Keep standings live for spectators without a manual reload.
+  usePolling(() => load(false), LEADERBOARD_REFRESH_MS, Boolean(token && currentId));
 
   const entries = mode === "official" ? data?.official_entries ?? [] : data?.bonus_entries ?? [];
   const leader = useMemo(() => entries[0], [entries]);

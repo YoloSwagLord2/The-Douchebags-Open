@@ -263,7 +263,7 @@ def test_rule_context_uses_supplied_db_for_locked_handicap(monkeypatch) -> None:
         assert user == player
         return 0
 
-    monkeypatch.setattr("app.services.scoring._locked_hcp", fake_locked_hcp)
+    monkeypatch.setattr("app.services.scoring.context._locked_hcp", fake_locked_hcp)
 
     context = _build_context(
         fake_db,

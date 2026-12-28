@@ -1,5 +1,4 @@
 import uuid
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -7,9 +6,10 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
-from app.models.entities import BonusRule, AchievementEvent, BonusAward, NotificationRecipient, Round, Score, ScoreRevision, User
-from app.models.enums import BonusAwardTiming, RoundStatus, ScopeType, ScoreChangeSource
+from app.models.entities import BonusRule, AchievementEvent, BonusAward, NotificationRecipient, Round, User
+from app.models.enums import BonusAwardTiming, ScopeType, ScoreChangeSource
 from app.schemas.api import PlayerDetailResponse, ScorecardResponse, ScorecardUpdateRequest
+from app.services.score_writes import apply_score_updates, ensure_round_open, lock_round_scope
 from app.services.scoring import (
     build_round_meta,
     compute_round_totals,
@@ -135,55 +135,18 @@ def update_my_scorecard(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScorecardResponse:
+    lock_round_scope(db, round_id)
     round_obj = get_round_or_404(db, round_id)
     ensure_player_can_score(db, round_obj, current_user.id)
-    if round_obj.status == RoundStatus.LOCKED:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Round is locked")
-    valid_hole_ids = {hole.id for hole in round_obj.course.holes}
-
-    revision_ids: list[uuid.UUID] = []
-    now = datetime.now(timezone.utc)
-    for score_input in payload.scores:
-        if score_input.hole_id not in valid_hole_ids:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Hole does not belong to this round")
-        existing = db.scalar(
-            select(Score).where(
-                Score.round_id == round_id,
-                Score.player_id == current_user.id,
-                Score.hole_id == score_input.hole_id,
-            )
-        )
-        if existing:
-            previous = existing.strokes
-            existing.strokes = score_input.strokes
-            existing.updated_by_user_id = current_user.id
-            score = existing
-        else:
-            score = Score(
-                round_id=round_id,
-                player_id=current_user.id,
-                hole_id=score_input.hole_id,
-                strokes=score_input.strokes,
-                updated_by_user_id=current_user.id,
-            )
-            db.add(score)
-            db.flush()
-            previous = None
-
-        revision = ScoreRevision(
-            score_id=score.id,
-            round_id=round_id,
-            player_id=current_user.id,
-            hole_id=score_input.hole_id,
-            previous_strokes=previous,
-            new_strokes=score_input.strokes,
-            change_source=ScoreChangeSource.PLAYER_SAVE,
-            changed_by_user_id=current_user.id,
-            created_at=now,
-        )
-        db.add(revision)
-        db.flush()
-        revision_ids.append(revision.id)
+    ensure_round_open(round_obj)
+    revision_ids = apply_score_updates(
+        db,
+        round_obj=round_obj,
+        player_id=current_user.id,
+        scores=payload.scores,
+        changed_by_user_id=current_user.id,
+        change_source=ScoreChangeSource.PLAYER_SAVE,
+    )
 
     recompute_bonus_rules(db, tournament_id=round_obj.tournament_id, round_id=round_obj.id)
     recompute_achievement_rules(db, tournament_id=round_obj.tournament_id, round_id=round_obj.id)

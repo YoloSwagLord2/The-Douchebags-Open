@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api } from "../lib/api";
+import { api, APIError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import type { CourseResponse, PlayerResponse, RoundResponse, TournamentResponse } from "../lib/types";
 import { t } from "../lib/i18n";
@@ -142,7 +142,17 @@ export function AdminTournamentsPage() {
     setRoundError(null);
     setRoundSuccess(null);
     try {
-      await api.deleteTournament(selectedTournament.id, token);
+      try {
+        await api.deleteTournament(selectedTournament.id, token);
+      } catch (err) {
+        // 409: the tournament already has scores. Deleting those needs a second, explicit yes.
+        if (!(err instanceof APIError) || err.status !== 409) throw err;
+        const confirmedAgain = window.confirm(
+          `${err.message}. Deleting "${selectedTournament.name}" erases those scores, bonuses and standings for good. Delete anyway?`,
+        );
+        if (!confirmedAgain) return;
+        await api.deleteTournament(selectedTournament.id, token, true);
+      }
       setSelectedTournamentId("");
       setSelectedPlayers([]);
       setRoundDrafts({});

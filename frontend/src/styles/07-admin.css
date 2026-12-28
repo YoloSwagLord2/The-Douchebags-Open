@@ -1,0 +1,156 @@
+/* Admin panels: selection lists, uploads, appearance, hole grid and rule builder. */
+
+.detail-panel__row {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.detail-panel--unread {
+  border-color: rgba(255, 107, 157, 0.42);
+}
+
+.admin-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.selection-row {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.player-selection-row {
+  grid-template-columns: auto 2.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.player-selection-row__thumb {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  object-fit: cover;
+  background: rgba(255, 107, 157, 0.18);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.player-selection-row__thumb--fallback {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.player-selection-row__copy {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.player-selection-row__copy > span,
+.player-selection-row__copy > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-box {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.appearance-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.appearance-field {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.appearance-field__preview {
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 107, 157, 0.14), rgba(28, 47, 58, 0.74));
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.appearance-field__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.appearance-field__copy {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.hole-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hole-grid__cell {
+  padding: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1rem;
+}
+
+.hole-image-field {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hole-image-field__thumb {
+  width: 100%;
+  max-height: 9rem;
+  object-fit: contain;
+  background:
+    repeating-conic-gradient(rgba(255, 255, 255, 0.04) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px,
+    rgba(0, 0, 0, 0.25);
+  border-radius: 0.75rem;
+}
+
+.hole-image-field__empty {
+  display: grid;
+  place-items: center;
+  height: 4.5rem;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.hole-image-field__actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.hole-image-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.rule-group,
+.rule-predicate {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.rule-group__item {
+  padding-left: 0.7rem;
+  border-left: 1px solid rgba(255, 107, 157, 0.18);
+}

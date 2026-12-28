@@ -1,0 +1,278 @@
+/* Breakpoints. Last on purpose: these override the files above. */
+
+@media (min-width: 860px) {
+  .top-hero,
+  .page-shell,
+  .login-shell,
+  .admin-grid {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+
+  .featured-leader {
+    grid-template-columns: 22rem 1fr;
+    align-items: center;
+  }
+
+  .admin-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .hole-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .page-shell,
+  .stack-layout,
+  .login-shell,
+  .admin-grid {
+    padding: 0.75rem;
+  }
+
+  .page-shell {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .score-entry-layout {
+    gap: 0.6rem;
+  }
+
+  .score-entry-masthead {
+    display: none;
+  }
+
+  .hole-stage {
+    gap: 0.65rem;
+    padding: 0.75rem;
+  }
+
+  .hole-image-wrap {
+    aspect-ratio: 2.25 / 1;
+    max-height: 22svh;
+    border-radius: 0.85rem;
+  }
+
+  .hole-stage__header {
+    min-width: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .hole-stage__info {
+    min-width: 0;
+  }
+
+  .hole-stage__header h3 {
+    margin: 0;
+    font-size: clamp(1.45rem, 8vw, 2.2rem);
+  }
+
+  .hole-stage__meta {
+    justify-content: flex-end;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  .round-tracker {
+    padding: 0.75rem;
+  }
+
+  .round-tracker__row {
+    grid-template-columns: 1.65rem 1.85rem minmax(0, 1fr);
+    gap: 0.45rem;
+  }
+
+  .round-tracker__stats {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-left: calc(1.65rem + 1.85rem + 0.9rem);
+  }
+
+  .round-tracker__header {
+    align-items: flex-start;
+  }
+
+  .gallery-page {
+    gap: 0.65rem;
+  }
+
+  .gallery-masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 3rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem;
+    border-radius: 1rem;
+  }
+
+  .gallery-masthead .eyebrow {
+    margin-bottom: 0.25rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.18em;
+  }
+
+  .gallery-masthead h2 {
+    font-size: clamp(1.85rem, 8.5vw, 2.35rem);
+    line-height: 1.05;
+  }
+
+  .gallery-masthead .hero-subtitle {
+    display: none;
+  }
+
+  .gallery-masthead .icon-button {
+    width: 3rem;
+    min-width: 3rem;
+    min-height: 3rem;
+  }
+
+  .gallery-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+
+  .gallery-toolbar select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.8rem;
+  }
+
+  .gallery-type-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.45rem;
+  }
+
+  .gallery-type-switch button {
+    min-height: 40px;
+    padding: 0.5rem 0.4rem;
+  }
+
+  .gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .gallery-tile {
+    aspect-ratio: auto;
+    height: clamp(16rem, 52svh, 30rem);
+    border-radius: 0.85rem;
+  }
+
+  .bottom-nav {
+    gap: 0.25rem;
+    padding: 0.55rem 0.45rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav--admin {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+
+  .bottom-nav--player {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .bottom-nav a,
+  .bottom-nav button {
+    min-height: 36px;
+    padding: 0.36rem 0.08rem;
+    border-radius: 0.75rem;
+    font-size: 0.6rem;
+    line-height: 1.1;
+    white-space: normal;
+  }
+
+  .bottom-nav--player a {
+    white-space: nowrap;
+  }
+
+  .leaderboard-row {
+    gap: 0.45rem;
+    padding: 0.7rem;
+  }
+
+  .leaderboard-row__position {
+    font-size: 1.15rem;
+  }
+
+  .leaderboard-row__meta,
+  .leaderboard-row__label {
+    font-size: 0.68rem;
+  }
+
+  .leaderboard-row__stat strong {
+    font-size: 0.95rem;
+  }
+
+  .stroke-controls {
+    grid-template-columns: minmax(0, 3.25rem) minmax(0, 1fr) minmax(0, 3.25rem);
+    gap: 0.5rem;
+  }
+
+  .stroke-controls button,
+  .stroke-controls input {
+    min-height: 3.5rem;
+    border-radius: 0.95rem;
+    font-size: 1.1rem;
+  }
+
+  .round-matrix__table {
+    font-size: 0.78rem;
+  }
+
+  .round-matrix__table th,
+  .round-matrix__table td {
+    padding: 0.42rem 0.45rem;
+  }
+
+  .round-matrix__player-col {
+    min-width: 7.5rem;
+    max-width: 9rem;
+  }
+
+  .round-matrix__player-col span {
+    overflow-wrap: anywhere;
+  }
+
+  .badge {
+    margin-left: 0.2rem;
+    min-width: 1rem;
+    height: 1rem;
+    font-size: 0.65rem;
+  }
+
+  .bonus-demo__prelude strong {
+    font-size: 1.9rem;
+  }
+
+  .bonus-demo__award h1 {
+    font-size: 2.3rem;
+  }
+
+  .bonus-demo__trophy {
+    width: 7.5rem;
+    height: 10.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bonus-demo__photo,
+  .bonus-demo__prelude,
+  .bonus-demo__award,
+  .bonus-demo__trophy,
+  .bonus-demo__melt-sheet,
+  .bonus-demo__splatter {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.schemas.api import LeaderboardResponse, TournamentOverviewResponse
 from app.services.scoring import (
@@ -13,7 +14,7 @@ from app.services.scoring import (
     get_round_or_404,
 )
 
-router = APIRouter(prefix="/leaderboards", tags=["leaderboards"])
+router = APIRouter(prefix="/leaderboards", tags=["leaderboards"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/rounds/{round_id}", response_model=LeaderboardResponse)

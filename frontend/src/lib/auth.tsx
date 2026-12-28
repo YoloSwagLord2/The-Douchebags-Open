@@ -3,10 +3,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from "react";
-import { api } from "./api";
+import { api, setUnauthorizedHandler } from "./api";
 import type { AuthResponse, UserSummary } from "./types";
 
 const STORAGE_KEY = "dbo-auth";
@@ -42,6 +43,43 @@ export function AuthProvider({ children }: PropsWithChildren) {
     } finally {
       setReady(true);
     }
+  }, []);
+
+  // The server rejected our token (expired after 12 hours, or the account was
+  // deactivated): drop the session so RequireAuth sends the user to /login.
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  useEffect(() => {
+    setUnauthorizedHandler((rejectedToken) => {
+      // Ignore late answers to requests made with an older token.
+      if (rejectedToken !== tokenRef.current) return;
+      setToken(null);
+      setUser(null);
+      window.localStorage.removeItem(STORAGE_KEY);
+    });
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
+  // Keep tabs in step: logging in or out in one tab applies to the others.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage || event.key !== STORAGE_KEY) return;
+      if (!event.newValue) {
+        setToken(null);
+        setUser(null);
+        return;
+      }
+      try {
+        const parsed = JSON.parse(event.newValue) as { token: string; user: UserSummary };
+        setToken(parsed.token);
+        setUser(parsed.user);
+      } catch {
+        setToken(null);
+        setUser(null);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const login = (result: AuthResponse) => {

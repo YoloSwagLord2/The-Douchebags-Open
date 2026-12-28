@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { CameraIcon } from "../components/CameraIcon";
 import { GalleryUploadModal } from "../components/GalleryUploadModal";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { flushPendingScores, pendingScoresFor, queueScore, type PendingScore } from "../lib/pendingScores";
 import { usePopups } from "../lib/popups";
+import { usePolling } from "../lib/usePolling";
 import type { HoleScorecardResponse, LeaderboardEntry, NavigationTournament, ScorecardResponse } from "../lib/types";
 import { t } from "../lib/i18n";
 
 const ROUND_TRACKER_REFRESH_MS = 25000;
+const PENDING_RETRY_MS = 15000;
 
 type RoundTrackerPlayer = {
   entry: LeaderboardEntry;
@@ -65,17 +68,38 @@ function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number):
 export function RoundEntryPage() {
   const { token, user } = useAuth();
   const canEditPins = user?.may_edit_pins === true;
-  const { pushAchievementPopups, pushBonusPopups, refreshNotifications } = usePopups();
+  // The popup functions are new on every render of their provider. Reading them
+  // through a ref keeps flushPending stable, so it is not re-run for nothing.
+  const popups = usePopups();
+  const popupsRef = useRef(popups);
+  popupsRef.current = popups;
   const { roundId } = useParams();
   const navigate = useNavigate();
   const { navigation } = useOutletContext<{ navigation: NavigationTournament[] }>();
   const allRounds = navigation.flatMap((tn) => tn.rounds.map((r) => ({ ...r, tournamentName: tn.name })));
-  const [scorecard, setScorecard] = useState<ScorecardResponse | null>(null);
+  const [serverScorecard, setScorecard] = useState<ScorecardResponse | null>(null);
+  const [pendingScores, setPendingScores] = useState<PendingScore[]>([]);
+  // Queued scores are shown as if saved; their points follow once the server answers.
+  const scorecard = useMemo(() => {
+    if (!serverScorecard || pendingScores.length === 0) return serverScorecard;
+    const pendingByHole = new Map(pendingScores.map((item) => [item.holeId, item.strokes]));
+    return {
+      ...serverScorecard,
+      holes: serverScorecard.holes.map((item) => {
+        const strokes = pendingByHole.get(item.hole_id);
+        return strokes == null ? item : { ...item, strokes, net_strokes: null, stableford_points: null };
+      }),
+    };
+  }, [serverScorecard, pendingScores]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [draftStroke, setDraftStroke] = useState<number>(4);
   const [draftTouched, setDraftTouched] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const flushingRef = useRef(false);
+  const flushAgainRef = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [roundTrackerPlayers, setRoundTrackerPlayers] = useState<RoundTrackerPlayer[]>([]);
   const [roundTrackerLoading, setRoundTrackerLoading] = useState(false);
   const [roundTrackerError, setRoundTrackerError] = useState(false);
@@ -121,14 +145,25 @@ export function RoundEntryPage() {
 
   useEffect(() => {
     if (!token || !roundId) return;
+    let cancelled = false;
+    setLoadError(null);
+    setPendingScores(user?.id ? pendingScoresFor(roundId, user.id) : []);
     api.myScorecard(roundId, token).then((response) => {
+      if (cancelled) return;
       setScorecard(response);
-      const firstOpen = response.holes.findIndex((hole) => hole.strokes == null);
+      const queuedHoleIds = new Set(user?.id ? pendingScoresFor(roundId, user.id).map((item) => item.holeId) : []);
+      const firstOpen = response.holes.findIndex((hole) => hole.strokes == null && !queuedHoleIds.has(hole.hole_id));
       const nextIndex = firstOpen === -1 ? 0 : firstOpen;
       setCurrentIndex(nextIndex);
       setDraftStroke(response.holes[nextIndex]?.strokes ?? 4);
+    }).catch((err) => {
+      // Say why (not in this round, no connection) instead of loading forever.
+      if (!cancelled) setLoadError(err instanceof Error ? err.message : "Failed to load scorecard");
     });
-  }, [roundId, token]);
+    return () => {
+      cancelled = true;
+    };
+  }, [roundId, token, user?.id]);
 
   const refreshRoundTracker = useCallback(async (showLoading = false) => {
     if (!token || !roundId) {
@@ -173,11 +208,16 @@ export function RoundEntryPage() {
 
   const hole = scorecard?.holes[currentIndex];
 
+  // Reset the draft when another hole is shown or its saved score changes, not
+  // on every refresh of the scorecard: that would wipe a half-entered score.
+  const holeId = hole?.hole_id;
+  const holeStrokes = hole?.strokes;
+  const holePar = hole?.par;
   useEffect(() => {
-    if (!hole) return;
-    setDraftStroke(hole.strokes ?? Math.max(1, hole.par));
-    setDraftTouched(hole.strokes != null);
-  }, [hole]);
+    if (holeId == null || holePar == null) return;
+    setDraftStroke(holeStrokes ?? Math.max(1, holePar));
+    setDraftTouched(holeStrokes != null);
+  }, [holeId, holeStrokes, holePar]);
 
   useEffect(() => {
     const container = scorecardScrollRef.current;
@@ -186,29 +226,82 @@ export function RoundEntryPage() {
     if (active) active.scrollIntoView({ inline: "nearest", behavior: "smooth", block: "nearest" });
   }, [currentIndex]);
 
+  // Sends the queued scores of this round. Only one request runs at a time; a
+  // score queued meanwhile is picked up by one more pass right after.
+  const flushPending = useCallback(async () => {
+    const userId = user?.id;
+    if (!token || !roundId || !userId) return;
+    if (flushingRef.current) {
+      flushAgainRef.current = true;
+      return;
+    }
+    flushingRef.current = true;
+    try {
+      do {
+        flushAgainRef.current = false;
+        const result = await flushPendingScores(roundId, userId, (scores) => api.saveScorecard(roundId, scores, token));
+        setPendingScores(pendingScoresFor(roundId, userId));
+        if (result.status === "sent") {
+          setSaveError(null);
+          setScorecard(result.response);
+          if (result.response.newly_unlocked_bonuses.length) {
+            popupsRef.current.pushBonusPopups(result.response.newly_unlocked_bonuses);
+          }
+          if (result.response.new_achievements.length) {
+            popupsRef.current.pushAchievementPopups(result.response.new_achievements);
+          }
+          void popupsRef.current.refreshNotifications().catch(() => undefined);
+          void refreshRoundTracker(false);
+        } else if (result.status === "rejected") {
+          // The server refused for good (round locked, for example): show why and
+          // fall back to what the server has, including a fresh lock status.
+          setSaveError(result.message);
+          api.myScorecard(roundId, token).then(setScorecard).catch(() => undefined);
+          break;
+        } else {
+          break;
+        }
+      } while (flushAgainRef.current);
+    } finally {
+      flushingRef.current = false;
+    }
+  }, [refreshRoundTracker, roundId, token, user?.id]);
+
+  // Retry while scores are waiting: on a timer, when the tab returns, and when the phone reports a connection.
+  usePolling(() => void flushPending(), PENDING_RETRY_MS, pendingScores.length > 0);
+  useEffect(() => {
+    if (pendingScores.length === 0) return;
+    const retry = () => void flushPending();
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [flushPending, pendingScores.length]);
+
+  // Scores left over from an earlier visit (page closed without reception) go out on arrival.
+  useEffect(() => {
+    void flushPending();
+  }, [flushPending]);
+
   const saveCurrentHole = async () => {
-    if (!token || !roundId || !hole || !draftTouched) return;
+    if (!token || !roundId || !user?.id || !hole || !draftTouched || isLocked) return;
+    // A ref, not state: two taps in the same frame both still see saving === false.
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     setSaveError(null);
     try {
-      const response = await api.saveScorecard(roundId, [{ hole_id: hole.hole_id, strokes: draftStroke }], token);
-      setScorecard(response);
-      if (response.newly_unlocked_bonuses.length) {
-        pushBonusPopups(response.newly_unlocked_bonuses);
-      }
-      if (response.new_achievements.length) {
-        pushAchievementPopups(response.new_achievements);
-      }
-      await Promise.all([refreshNotifications(), refreshRoundTracker(false)]);
-      setCurrentIndex((index) => Math.min(index + 1, response.holes.length - 1));
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Failed to save score");
+      // Store first, send second: the score survives a dead spot or a reload.
+      queueScore({ roundId, userId: user.id, holeId: hole.hole_id, strokes: draftStroke });
+      setPendingScores(pendingScoresFor(roundId, user.id));
+      setCurrentIndex((index) => Math.min(index + 1, (scorecard?.holes.length ?? 1) - 1));
+      await flushPending();
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const currentHole = hole as HoleScorecardResponse | undefined;
+  const pendingHoleIds = new Set(pendingScores.map((item) => item.holeId));
   const totals = scorecard?.totals;
   const hasPreviousHole = currentIndex > 0;
   const hasNextHole = scorecard ? currentIndex < scorecard.holes.length - 1 : false;
@@ -389,7 +482,14 @@ export function RoundEntryPage() {
           {isLocked && (
             <p className="round-locked-notice">{t('score.roundLocked')}</p>
           )}
-          {saveError && <p className="form-error">{saveError}</p>}
+          {pendingScores.length > 0 && (
+            <p className="pending-scores-notice" role="status">
+              {pendingScores.length === 1
+                ? t('score.pendingOne')
+                : t('score.pendingMany').replace('{count}', String(pendingScores.length))}
+            </p>
+          )}
+          {saveError && <p className="form-error" role="alert">{saveError}</p>}
           <div className="hole-stage__footer">
             <button
               type="button"
@@ -418,11 +518,13 @@ export function RoundEntryPage() {
             </button>
           </div>
           <button type="button" className="button-primary hole-stage__save" onClick={saveCurrentHole} disabled={saving || !draftTouched || isLocked}>
-            {saving ? "Saving…" : t('score.saveAndContinue')}
+            {saving ? t('score.saving') : t('score.saveAndContinue')}
           </button>
         </section>
       ) : (
-        <div className="loading-state">{t('score.loading')}</div>
+        loadError
+          ? <p className="form-error" role="alert">{loadError}</p>
+          : <div className="loading-state">{t('score.loading')}</div>
       )}
 
       {currentHole && isHoleImageOpen && currentHole.image_url ? (
@@ -575,7 +677,14 @@ export function RoundEntryPage() {
                       return (
                         <td key={h.hole_id} className={i === currentIndex ? "scorecard-table__col--active" : ""}>
                           {h.strokes != null
-                            ? <span className={`score-badge${badge}`}>{h.strokes}</span>
+                            ? (
+                              <span
+                                className={`score-badge${badge}${pendingHoleIds.has(h.hole_id) ? " score-badge--pending" : ""}`}
+                                title={pendingHoleIds.has(h.hole_id) ? t('score.pendingMark') : undefined}
+                              >
+                                {h.strokes}
+                              </span>
+                            )
                             : "—"}
                         </td>
                       );

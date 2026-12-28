@@ -1,0 +1,173 @@
+/* App shell, header, panels and page layout. */
+
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100dvw;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+.player-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding: 0.5rem 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.brand-logo {
+  display: block;
+  height: auto;
+  width: auto;
+}
+
+.brand-logo--login {
+  width: min(95%, 23.5rem);
+  margin: 0.25rem 0 1rem;
+}
+
+.brand-logo--shell {
+  width: min(78%, 28.5rem);
+  max-height: 5.2rem;
+  margin: 0.25rem 0 0;
+  object-fit: contain;
+}
+
+.brand-logo--bar {
+  height: 3.4rem;
+  margin-right: auto;
+  flex-shrink: 0;
+}
+
+.player-bar .language-switcher select,
+.player-bar .theme-switcher,
+.player-bar .button-ghost {
+  min-height: 32px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+}
+
+:root[data-theme="light"] .brand-logo {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.05));
+}
+
+.top-hero {
+  padding: 1.4rem 1.1rem 1.8rem;
+  border-bottom: 1px solid var(--border);
+  background:
+    linear-gradient(145deg, var(--hero-overlay-a), var(--hero-overlay-b)),
+    var(--admin-hero-background-image, linear-gradient(135deg, rgba(28, 47, 58, 0.72), rgba(8, 17, 23, 0.88)));
+  background-position: center;
+  background-size: cover;
+  display: grid;
+  gap: 1rem;
+}
+
+.top-hero h1,
+.login-panel h1,
+.masthead-panel h2,
+.featured-leader h2 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--gold);
+  font-size: 0.72rem;
+}
+
+.hero-subtitle {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  max-width: 40rem;
+  line-height: 1.5;
+}
+
+.top-hero__actions,
+.detail-panel__row,
+.rule-group__actions {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.hole-stage__footer {
+  display: flex;
+  gap: 0.55rem;
+}
+
+.hole-stage__footer button {
+  flex: 1;
+}
+
+.hole-stage__save {
+  width: 100%;
+  margin-top: 0.1rem;
+}
+
+.page-shell,
+.stack-layout,
+.login-shell,
+.admin-grid {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1rem;
+}
+
+.page-shell {
+  flex: 1 0 auto;
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.stack-layout,
+.list-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.masthead-panel,
+.detail-panel,
+.featured-leader,
+.hole-stage,
+.leaderboard-row {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: rgba(17, 28, 36, 0.84);
+  background: var(--panel-bg);
+  box-shadow: var(--shadow);
+}
+
+.masthead-panel,
+.detail-panel,
+.featured-leader,
+.hole-stage {
+  padding: 1rem;
+  border-radius: 1.2rem;
+}
+
+.detail-panel--nested {
+  border-radius: 0.9rem;
+  box-shadow: none;
+  background: rgba(9, 18, 24, 0.75);
+  background: var(--panel-bg-soft);
+}
